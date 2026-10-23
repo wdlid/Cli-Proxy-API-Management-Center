@@ -17,11 +17,26 @@ export const computeApiUrl = (base: string): string => {
   return `${normalized}${MANAGEMENT_API_PREFIX}`;
 };
 
+/**
+ * Derive the backend sub-path the management page is served under, e.g.
+ * `/cpa001/management.html` -> `/cpa001`, `/management.html` -> ''.
+ * The backend hosts the page at `<base>/management.html`, so drop the file segment.
+ */
+export const resolveBasePathFromPathname = (pathname: string): string => {
+  const path = (pathname || '').split(/[?#]/)[0];
+  const lastSlash = path.lastIndexOf('/');
+  if (lastSlash < 0) return '';
+  const dir = path.slice(0, lastSlash).replace(/\/+$/, '');
+  return dir.replace(/\/v8\/management$/i, '');
+};
+
 export const detectApiBaseFromLocation = (): string => {
   try {
-    const { protocol, hostname, port } = window.location;
+    const { protocol, hostname, port, pathname } = window.location;
     const normalizedPort = port ? `:${port}` : '';
-    return normalizeApiBase(`${protocol}//${hostname}${normalizedPort}`);
+    return normalizeApiBase(
+      `${protocol}//${hostname}${normalizedPort}${resolveBasePathFromPathname(pathname)}`
+    );
   } catch (error) {
     console.warn('Failed to detect api base from location, fallback to default', error);
     return normalizeApiBase(`http://localhost:${DEFAULT_API_PORT}`);
