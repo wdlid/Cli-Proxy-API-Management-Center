@@ -2,6 +2,8 @@ name: Build and Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
 
@@ -11,6 +13,9 @@ jobs:
 
     permissions:
       contents: write
+
+    env:
+      RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('main-{0}', github.sha) }}
 
     steps:
       - name: Checkout code
@@ -35,7 +40,7 @@ jobs:
       - name: Build all-in-one HTML
         run: bun run build
         env:
-          VERSION: ${{ github.ref_name }}
+          VERSION: ${{ env.RELEASE_TAG }}
 
       - name: Prepare release assets
         run: |
@@ -46,6 +51,11 @@ jobs:
       - name: Generate release notes
         run: |
           set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = 'branch' ]; then
+            printf 'Build from commit `%s`.\n' "${GITHUB_SHA}" > release-notes.md
+            exit 0
+          fi
+
           current_tag="${GITHUB_REF_NAME}"
           previous_tag="$(git tag --list 'v*' --sort=-v:refname | grep -v "^${current_tag}$" | head -n 1 || true)"
           if [ -n "${previous_tag}" ]; then
@@ -60,9 +70,12 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
           files: dist/management.html
+          fail_on_unmatched_files: true
           body_path: release-notes.md
           draft: false
-          prerelease: false
+          prerelease: ${{ github.ref_type == 'branch' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

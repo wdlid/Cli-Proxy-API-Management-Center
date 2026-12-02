@@ -30,7 +30,7 @@ Use Bun; `package.json` pins `bun@1.4.3`, and CI uses Node.js 24. Keep dependenc
 
 ## Deployment Constraints
 
-The production artifact is a single `dist/index.html` with JS/CSS and bundled assets inlined by `vite-plugin-singlefile`. The release workflow renames it to `management.html` for backend hosting; pushing a tag matching `v*` triggers the release workflow.
+The production artifact is a single `dist/index.html` with JS/CSS and bundled assets inlined by `vite-plugin-singlefile`. The release workflow renames it to `management.html` for backend hosting. Pushes to `main` publish commit-specific `main-<sha>` prereleases; pushes of `v*` tags publish stable releases.
 
 Preserve hash routing and single-file deployment. Changes to assets, imports, code splitting, or build configuration must not introduce required external build artifacts. Do not edit generated `dist/` files. App version is injected as `__APP_VERSION__` from the `VERSION` environment variable, then `git describe`, then the package version (unless `0.0.0`), falling back to `dev`.
 
