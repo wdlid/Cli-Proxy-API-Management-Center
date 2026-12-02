@@ -447,6 +447,8 @@
     "plan_ultra_lite": "Ultra Lite"
   },
   "antigravity_quota": {
+    "enterprise_unavailable": "Корпоративная квота не отображается в CPA.",
+    "enterprise_usage_link": "Посмотреть использование и расходы Gemini Enterprise",
     "verify_account": "Подтвердите аккаунт, чтобы продолжить.",
     "title": "Квота Antigravity",
     "empty_title": "Файлы авторизации Antigravity отсутствуют",
@@ -860,6 +862,13 @@
     "search_empty": "Нет сопоставлений по вашему запросу"
   },
   "auth_login": {
+    "workforce_title": "Antigravity Workforce (WIF)",
+    "workforce_provider": "Идентификатор поставщика Workforce",
+    "workforce_project": "Идентификатор проекта Google Cloud",
+    "workforce_generate_link": "Создать ссылку для входа",
+    "workforce_open_hint": "Скопируйте ссылку и откройте её в браузере на своём компьютере.",
+    "workforce_callback_hint": "После входа localhost может показать ошибку соединения. Скопируйте полный URL из адресной строки и вставьте его сюда.",
+    "workforce_proxy_unavailable": "Перед входом через Workforce очистите поле прокси для входа. Используется сеть сервера CPA.",
     "devin_oauth_cancel": "Отменить вход в Devin",
     "devin_oauth_cancelled": "Вход в Devin отменён.",
     "devin_oauth_cancel_error": "Не удалось отменить вход в Devin:",

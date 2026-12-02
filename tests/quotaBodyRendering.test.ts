@@ -15,6 +15,7 @@ import { CodexQuotaBody } from '@/features/quota/providers/codex/CodexQuotaBody'
 import { ClaudeQuotaBody } from '@/features/quota/providers/claude/ClaudeQuotaBody';
 import { KimiQuotaBody } from '@/features/quota/providers/kimi/KimiQuotaBody';
 import { AntigravityQuotaBody } from '@/features/quota/providers/antigravity/AntigravityQuotaBody';
+import { EnterpriseQuotaNotice } from '@/features/quota/providers/antigravity/EnterpriseQuotaNotice';
 import { PluginQuotaBody } from '@/features/quota/providers/plugin/PluginQuotaBody';
 import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
 import { formatInstantShort } from '@/utils/quota';
@@ -41,6 +42,14 @@ const now = Date.now();
 // The i18n fallback is zh-CN; pin English so the countdown assertions read.
 beforeAll(async () => {
   await i18n.changeLanguage('en');
+});
+
+test('Enterprise Antigravity notice links to the Cloud console', () => {
+  const markup = renderToStaticMarkup(createElement(EnterpriseQuotaNotice));
+  expect(markup).toContain(
+    'href="https://console.cloud.google.com/gemini-enterprise/usage-and-spending"'
+  );
+  expect(markup).toContain(i18n.t('antigravity_quota.enterprise_usage_link'));
 });
 
 describe('CodexQuotaBody', () => {

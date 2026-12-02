@@ -8,10 +8,13 @@ import {
   normalizeManagementOAuthProviderKey,
 } from '@/utils/providerKeys';
 
+export const ANTIGRAVITY_WORKFORCE_PROVIDER = 'antigravity-workforce';
+
 export type BuiltInOAuthProvider =
   | 'codex'
   | 'anthropic'
   | 'antigravity'
+  | typeof ANTIGRAVITY_WORKFORCE_PROVIDER
   | 'kimi'
   | 'kimi-ai'
   | 'xai'
@@ -54,6 +57,11 @@ export interface OAuthStartOptions {
   proxyUrl?: string;
 }
 
+export interface WorkforceLoginInput {
+  workforceProvider: string;
+  projectId: string;
+}
+
 export interface SiwcBindResponse {
   status: 'ok';
   url: string;
@@ -63,6 +71,20 @@ export interface SiwcBindResponse {
 }
 
 export const oauthApi = {
+  startWorkforceAuth: (input: WorkforceLoginInput, signal?: AbortSignal) =>
+    apiClient.post<OAuthStartResponse>(
+      '/oauth/antigravity-workforce/start',
+      { workforce_provider: input.workforceProvider.trim(), project_id: input.projectId.trim() },
+      signal ? { signal } : undefined
+    ),
+
+  submitWorkforceCallback: (state: string, redirectUrl: string, signal?: AbortSignal) =>
+    apiClient.post<OAuthCallbackResponse>(
+      '/oauth/antigravity-workforce/callback',
+      { state, redirect_url: redirectUrl },
+      signal ? { signal } : undefined
+    ),
+
   startSiwcBind: (name: string, signal?: AbortSignal) =>
     apiClient.post<SiwcBindResponse>('/oauth/siwc/bind', { name }, signal ? { signal } : undefined),
 

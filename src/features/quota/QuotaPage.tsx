@@ -25,6 +25,7 @@ import { useRevealGroup } from '@/hooks/motion';
 import { useAuthStore, useQuotaStore, useThemeStore } from '@/stores';
 import type { AuthFileItem, ResolvedTheme } from '@/types';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
+import { isAntigravityEnterpriseQuota } from '@/utils/quota/validators';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { QuotaHeader } from './components/QuotaHeader';
 import { QuotaCard } from './components/QuotaCard';
@@ -177,7 +178,9 @@ export function QuotaPage() {
 
   const getQuota = useCallback(
     (entry: QuotaFileEntry): QuotaCardState | undefined =>
-      quotaByType[entry.type][getQuotaCacheKey(entry.file)],
+      isAntigravityEnterpriseQuota(entry.file)
+        ? undefined
+        : quotaByType[entry.type][getQuotaCacheKey(entry.file)],
     [quotaByType]
   );
 
@@ -257,12 +260,12 @@ export function QuotaPage() {
     let loaded = 0;
     let attention = 0;
     entries.forEach((entry) => {
-      const status = quotaByType[entry.type][getQuotaCacheKey(entry.file)]?.status;
+      const status = getQuota(entry)?.status;
       if (status === 'success') loaded += 1;
       else if (status === 'error') attention += 1;
     });
     return { loadedCount: loaded, attentionCount: attention };
-  }, [entries, quotaByType]);
+  }, [entries, getQuota]);
 
   // 剪枝：文件列表落定后，各 provider 缓存只保留仍存在的凭证
   useEffect(() => {
@@ -270,7 +273,11 @@ export function QuotaPage() {
     const survivorsByType = new Map<QuotaProviderType, Set<string>>(
       QUOTA_TAB_ORDER.map((type) => [type, new Set<string>()])
     );
-    entries.forEach((entry) => survivorsByType.get(entry.type)?.add(getQuotaCacheKey(entry.file)));
+    entries.forEach((entry) => {
+      if (!isAntigravityEnterpriseQuota(entry.file)) {
+        survivorsByType.get(entry.type)?.add(getQuotaCacheKey(entry.file));
+      }
+    });
 
     QUOTA_TAB_ORDER.forEach((type) => {
       const survivors = survivorsByType.get(type) ?? new Set<string>();

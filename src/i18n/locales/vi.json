@@ -443,6 +443,8 @@
     "plan_ultra_lite": "Ultra Lite"
   },
   "antigravity_quota": {
+    "enterprise_unavailable": "CPA không hiển thị hạn mức doanh nghiệp.",
+    "enterprise_usage_link": "Xem mức sử dụng và chi tiêu của Gemini Enterprise",
     "verify_account": "Hãy xác minh tài khoản để tiếp tục.",
     "title": "Quota Antigravity",
     "empty_title": "Không có File xác thực Antigravity",
@@ -791,6 +793,13 @@
     "search_empty": "Không có ánh xạ nào khớp"
   },
   "auth_login": {
+    "workforce_title": "Antigravity Workforce (WIF)",
+    "workforce_provider": "ID nhà cung cấp danh tính Workforce",
+    "workforce_project": "ID dự án Google Cloud",
+    "workforce_generate_link": "Tạo liên kết đăng nhập",
+    "workforce_open_hint": "Sao chép liên kết và mở bằng trình duyệt trên máy tính của bạn.",
+    "workforce_callback_hint": "Sau khi đăng nhập, localhost có thể báo lỗi kết nối. Sao chép URL đầy đủ từ thanh địa chỉ và dán vào đây.",
+    "workforce_proxy_unavailable": "Xóa nội dung trường proxy đăng nhập trước khi bắt đầu. Đăng nhập Workforce dùng mạng của máy chủ CPA.",
     "recommended_provider_section": "Provider đề xuất",
     "recommended_provider_badge": "Provider đề xuất",
     "other_oauth_providers": "Provider OAuth khác",

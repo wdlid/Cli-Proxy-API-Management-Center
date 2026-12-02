@@ -17,6 +17,10 @@ export function isAntigravityFile(file: AuthFileItem): boolean {
   return resolveAuthProvider(file) === 'antigravity';
 }
 
+export function isAntigravityEnterpriseQuota(file: AuthFileItem): boolean {
+  return isAntigravityFile(file) && file.antigravityQuotaMode === 'enterprise';
+}
+
 export function isClaudeFile(file: AuthFileItem): boolean {
   return resolveAuthProvider(file) === 'claude';
 }

@@ -63,6 +63,8 @@ export interface AuthFileItem {
   quotaProvider?: string;
   /** Backend-selected quota plugin; authoritative when supplied by v8 credentials. */
   quotaPluginId?: string;
+  /** Enterprise Antigravity uses Gemini Enterprise quota instead of Cloud Code quota. */
+  antigravityQuotaMode?: 'enterprise';
   runtimeOnly?: boolean | string;
   disabled?: boolean;
   unavailable?: boolean;

@@ -1,4 +1,4 @@
-import type { BuiltInOAuthProvider } from '@/services/api';
+import { ANTIGRAVITY_WORKFORCE_PROVIDER, type BuiltInOAuthProvider } from '@/services/api';
 import { getPluginTitle, resolvePluginAssetURL } from '@/features/plugins/pluginResources';
 import {
   KIMI_CHINESE_AFFILIATE_URL,
@@ -130,6 +130,14 @@ export const OAUTH_PROVIDERS: BuiltInOAuthProviderCard[] = [
   },
   {
     kind: 'builtin',
+    id: ANTIGRAVITY_WORKFORCE_PROVIDER,
+    label: { key: 'auth_login.workforce_title' },
+    titleKey: 'auth_login.workforce_title',
+    icon: iconAntigravity,
+    flow: 'browser',
+  },
+  {
+    kind: 'builtin',
     id: 'xai',
     label: 'xAI',
     titleKey: 'auth_login.xai_oauth_title',
@@ -154,6 +162,7 @@ export const CALLBACK_SUPPORTED = new Set<string>([
   'codex',
   'anthropic',
   'antigravity',
+  ANTIGRAVITY_WORKFORCE_PROVIDER,
   'xai',
   'devin',
 ]);

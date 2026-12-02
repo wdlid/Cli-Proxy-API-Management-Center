@@ -324,6 +324,8 @@ const normalizeAuthFileEntry = (
     ...(supportsQuota !== undefined ? { supportsQuota } : {}),
     ...(quotaProvider ? { quotaProvider } : {}),
     quotaPluginId: quotaPluginId || undefined,
+    antigravityQuotaMode:
+      entry['antigravity_quota_mode'] === 'enterprise' ? 'enterprise' : undefined,
     recentRequests: normalizeRecentRequestBuckets(entry.recent_requests ?? entry.recentRequests),
     successCount: normalizeUsageTotal(entry.success),
     failureCount: normalizeUsageTotal(entry.failed),
@@ -707,8 +709,7 @@ export const authFilesApi = {
     );
   },
 
-  deleteOauthModelAlias: (channel: string) =>
-    updateOauthProviderMap('model-alias', channel),
+  deleteOauthModelAlias: (channel: string) => updateOauthProviderMap('model-alias', channel),
 
   // Get models supported by the credential
   async getModelsForAuthFile(

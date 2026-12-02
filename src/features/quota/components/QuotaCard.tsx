@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { IconChevronDown, IconRefreshCw } from '@/components/ui/icons';
 import type { ClaudeQuotaState, CodexQuotaState, ResolvedTheme } from '@/types';
 import { getQuotaDisplayName } from '@/utils/quota/identity';
+import { isAntigravityEnterpriseQuota } from '@/utils/quota/validators';
 import {
   getAuthFileIcon,
   getThemeSurfaceIconBackground,
@@ -19,6 +20,7 @@ import {
 import { bindQuotaClasses } from '../types';
 import { QUOTA_ADAPTERS, type QuotaCardState } from '../providers';
 import { isQuotaRefreshDisabled, type QuotaFileEntry } from '../logic';
+import { EnterpriseQuotaNotice } from '../providers/antigravity/EnterpriseQuotaNotice';
 import { useClaudeResetGrants } from '../providers/claude/ClaudeResetGrants';
 import { ClaudeResetGrantDialog } from '../providers/claude/ClaudeResetGrantDialog';
 import { ClaudeResetGrantDetails } from '../providers/claude/ClaudeResetGrantDetails';
@@ -69,6 +71,7 @@ export function QuotaCard(props: QuotaCardProps) {
   const { t } = useTranslation();
   const adapter = QUOTA_ADAPTERS[entry.type];
   const file = entry.file;
+  const enterpriseQuota = isAntigravityEnterpriseQuota(file);
   const retainedClaudeUsage =
     entry.type === 'claude' && hasClaudeUsageData(quota as ClaudeQuotaState | undefined);
   const displayName = getQuotaDisplayName(file);
@@ -160,7 +163,7 @@ export function QuotaCard(props: QuotaCardProps) {
         <span className={styles.fileName} title={displayName}>
           {displayName}
         </span>
-        {glance !== undefined && (
+        {glance !== undefined && !enterpriseQuota && (
           <button
             type="button"
             className={styles.glanceToggle}
@@ -175,7 +178,9 @@ export function QuotaCard(props: QuotaCardProps) {
       </header>
 
       <div className={styles.body}>
-        {status === 'idle' ? (
+        {enterpriseQuota ? (
+          <EnterpriseQuotaNotice className={quotaClasses.quotaMessage} />
+        ) : status === 'idle' ? (
           <button
             type="button"
             className={styles.idleBody}
@@ -224,7 +229,7 @@ export function QuotaCard(props: QuotaCardProps) {
         )}
       </div>
 
-      {status !== 'idle' && !glance && (
+      {!enterpriseQuota && status !== 'idle' && !glance && (
         <footer className={styles.actionRow}>
           {entry.type === 'claude' && (
             <button

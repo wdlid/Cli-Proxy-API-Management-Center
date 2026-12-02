@@ -443,6 +443,8 @@
     "plan_ultra_lite": "Ultra Lite"
   },
   "antigravity_quota": {
+    "enterprise_unavailable": "CPA에서는 Enterprise 할당량을 표시하지 않습니다.",
+    "enterprise_usage_link": "Gemini Enterprise 사용량 및 지출 보기",
     "verify_account": "계속하려면 계정을 인증하세요.",
     "title": "Antigravity 할당량",
     "empty_title": "Antigravity 인증 파일 없음",
@@ -846,6 +848,13 @@
     "search_empty": "검색과 일치하는 매핑이 없습니다"
   },
   "auth_login": {
+    "workforce_title": "Antigravity Workforce (WIF)",
+    "workforce_provider": "Workforce ID 공급업체 ID",
+    "workforce_project": "Google Cloud 프로젝트 ID",
+    "workforce_generate_link": "로그인 링크 생성",
+    "workforce_open_hint": "링크를 복사하여 본인 컴퓨터의 브라우저에서 여세요.",
+    "workforce_callback_hint": "로그인 후 localhost에서 연결 오류가 표시될 수 있습니다. 주소창의 전체 URL을 복사하여 여기에 붙여넣으세요.",
+    "workforce_proxy_unavailable": "Workforce 로그인 전에 로그인 프록시 필드를 비우세요. CPA 서버의 네트워크를 사용합니다.",
     "devin_oauth_cancel": "Devin 로그인 취소",
     "devin_oauth_cancelled": "Devin 로그인이 취소되었습니다.",
     "devin_oauth_cancel_error": "Devin 로그인 취소 실패:",

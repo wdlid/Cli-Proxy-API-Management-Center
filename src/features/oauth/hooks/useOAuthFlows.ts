@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore, useNotificationStore } from '@/stores';
-import { oauthApi, pluginsApi } from '@/services/api';
+import {
+  ANTIGRAVITY_WORKFORCE_PROVIDER,
+  oauthApi,
+  pluginsApi,
+  type WorkforceLoginInput,
+} from '@/services/api';
 import { getErrorMessage, isRecord } from '@/utils/helpers';
 import { notifyAuthFilesChanged } from '@/features/authFiles/authFilesEvents';
 import { createOAuthAttempts, type OAuthAttempt } from '../oauthAttempts';
@@ -46,7 +51,7 @@ const SUCCESS_RESET_DELAY_MS = 5000;
 const POLL_INTERVAL_MS = 3000;
 
 const getAuthKey = (provider: string, suffix: string) =>
-  `auth_login.${provider.replace('-', '_')}_${suffix}`;
+  `auth_login.${provider === ANTIGRAVITY_WORKFORCE_PROVIDER ? 'antigravity' : provider.replace('-', '_')}_${suffix}`;
 
 function getErrorStatus(error: unknown): number | undefined {
   if (!isRecord(error)) return undefined;
@@ -187,7 +192,7 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
           completeProviderAuth(provider);
           notify(provider, providerText(provider, 'oauth_status_success'), 'success');
         } else if (res.status === 'error') {
-          if (provider === 'devin') {
+          if (provider === 'devin' || provider === ANTIGRAVITY_WORKFORCE_PROVIDER) {
             // Expired, denied and cancelled states cannot accept another callback.
             attempt.invalidate();
             updateProviderState(provider, {
@@ -222,7 +227,8 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
 
   const cancelAuth = async (provider: string) => {
     const state = states[provider]?.state;
-    if (provider !== 'devin' || !state || states[provider]?.cancelling) return;
+    const workforce = provider === ANTIGRAVITY_WORKFORCE_PROVIDER;
+    if ((!workforce && provider !== 'devin') || !state || states[provider]?.cancelling) return;
     // Replace the attempt before DELETE so late polls/callback submissions cannot
     // overwrite the cancellation result or a subsequent login.
     const attempt = attempts.current.begin(provider);
@@ -240,7 +246,7 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
       if (!attempt.isCurrent()) return;
       if (result.cancelled) {
         resetProviderAttempt(provider);
-        notify(provider, t('auth_login.devin_oauth_cancelled'), 'success');
+        if (!workforce) notify(provider, t('auth_login.devin_oauth_cancelled'), 'success');
         return;
       }
       // A completed or expired session returns cancelled=false. Read its real
@@ -249,7 +255,11 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
       if (!attempt.isCurrent()) return;
       const message = getErrorMessage(err);
       updateProviderState(provider, { cancelError: message });
-      notify(provider, `${t('auth_login.devin_oauth_cancel_error')} ${message}`, 'error');
+      notify(
+        provider,
+        `${t(workforce ? 'auth_login.oauth_callback_error' : 'auth_login.devin_oauth_cancel_error')} ${message}`,
+        'error'
+      );
     }
     updateProviderState(provider, {
       cancelling: false,
@@ -259,10 +269,15 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
     startPolling(provider, state, attempt);
   };
 
-  const startAuth = async (provider: string) => {
+  const startAuth = async (provider: string, workforceInput?: WorkforceLoginInput) => {
+    const workforce = provider === ANTIGRAVITY_WORKFORCE_PROVIDER;
+    if (workforce && !workforceInput) {
+      resetProviderAttempt(provider);
+      return;
+    }
     // A network error can stop polling while the server is still waiting. Require
     // explicit cancellation before replacing that Devin session.
-    if (provider === 'devin' && states[provider]?.state) return;
+    if ((provider === 'devin' || workforce) && states[provider]?.state) return;
     const attempt = attempts.current.begin(provider);
     const proxyPlan = planLoginProxy(loginProxy);
     const resetFields: Partial<ProviderFlowState> = {
@@ -278,6 +293,16 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
       callbackSubmitting: false,
       proxyUrl: proxyPlan.kind === 'proxy' ? proxyPlan.url : undefined,
     };
+    if (workforce && proxyPlan.kind !== 'none') {
+      updateProviderState(provider, {
+        ...resetFields,
+        proxyUrl: undefined,
+        status: 'error',
+        error: t('auth_login.workforce_proxy_unavailable'),
+        polling: false,
+      });
+      return;
+    }
     if (proxyPlan.kind === 'invalid') {
       // Never fall back to a login without the requested proxy: fail before any request.
       const message = t('auth_login.login_proxy_invalid');
@@ -298,11 +323,13 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
       error: undefined,
     });
     try {
-      const res = await oauthApi.startAuth(
-        provider,
-        attempt.signal,
-        proxyPlan.kind === 'proxy' ? { proxyUrl: proxyPlan.url } : undefined
-      );
+      const res = workforceInput
+        ? await oauthApi.startWorkforceAuth(workforceInput, attempt.signal)
+        : await oauthApi.startAuth(
+            provider,
+            attempt.signal,
+            proxyPlan.kind === 'proxy' ? { proxyUrl: proxyPlan.url } : undefined
+          );
       if (!attempt.isCurrent()) return;
       if (!res.state) {
         const message = t('auth_login.missing_state');
@@ -350,6 +377,9 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
   const submitCallback = async (provider: string) => {
     const attempt = attempts.current.get(provider);
     if (!attempt?.isCurrent()) return;
+    const workforce = provider === ANTIGRAVITY_WORKFORCE_PROVIDER;
+    const loginState = states[provider]?.state;
+    if (workforce && (!loginState || states[provider]?.callbackStatus === 'success')) return;
     if (
       provider === 'devin' &&
       (states[provider]?.cancelling || states[provider]?.status !== 'waiting')
@@ -388,13 +418,16 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
       callbackValidation: undefined,
     });
     try {
-      await oauthApi.submitCallback(provider, redirectUrl, attempt.signal);
+      if (workforce && loginState) {
+        await oauthApi.submitWorkforceCallback(loginState, redirectUrl, attempt.signal);
+      } else {
+        await oauthApi.submitCallback(provider, redirectUrl, attempt.signal);
+      }
       if (!attempt.isCurrent()) return;
       updateProviderState(provider, { callbackSubmitting: false, callbackStatus: 'success' });
       notify(provider, t('auth_login.oauth_callback_success'), 'success');
       // The backend only accepts callbacks for pending logins. If a failed status
       // request stopped polling, resume it so the card can report the outcome.
-      const loginState = states[provider]?.state;
       if (loginState && !attempt.isPolling()) {
         updateProviderState(provider, { status: 'waiting', error: undefined, polling: true });
         startPolling(provider, loginState, attempt);

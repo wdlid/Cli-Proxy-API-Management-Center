@@ -27,6 +27,7 @@ import {
   compareAntigravityQuotaBuckets,
   createStatusError,
   getStatusFromError,
+  isAntigravityEnterpriseQuota,
   isAntigravityFile,
   isDisabledAuthFile,
 } from '@/utils/quota';
@@ -125,6 +126,9 @@ const fetchAntigravityQuota = async (
   file: AuthFileItem,
   t: TFunction
 ): Promise<AntigravityQuotaData> => {
+  if (isAntigravityEnterpriseQuota(file)) {
+    throw new Error(t('antigravity_quota.enterprise_unavailable'));
+  }
   const rawAuthIndex = file['auth_index'] ?? file.authIndex;
   const authIndex = normalizeAuthIndex(rawAuthIndex);
   if (!authIndex) {

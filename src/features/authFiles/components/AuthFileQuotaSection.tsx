@@ -8,13 +8,14 @@ import {
   useQuotaStore,
 } from '@/stores';
 import type { AuthFileItem, ClaudeQuotaState } from '@/types';
-import { getStatusFromError } from '@/utils/quota';
+import { getStatusFromError, isAntigravityEnterpriseQuota } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { isRuntimeOnlyAuthFile, type QuotaProviderType } from '@/features/authFiles/constants';
 import { Button } from '@/components/ui/Button';
 import { IconRefreshCw } from '@/components/ui/icons';
 import { bindQuotaClasses } from '@/features/quota/types';
 import { QUOTA_ADAPTERS, type QuotaCardState } from '@/features/quota/providers';
+import { EnterpriseQuotaNotice } from '@/features/quota/providers/antigravity/EnterpriseQuotaNotice';
 import { hasClaudeUsageData } from '@/features/quota/providers/claude/data';
 import styles from './AuthFileQuota.module.scss';
 
@@ -36,6 +37,17 @@ export type AuthFileQuotaSectionProps = {
 };
 
 export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
+  if (isAntigravityEnterpriseQuota(props.file)) {
+    return (
+      <div className={styles.quotaSection}>
+        <EnterpriseQuotaNotice className={styles.quotaMessage} />
+      </div>
+    );
+  }
+  return <RefreshableAuthFileQuotaSection {...props} />;
+}
+
+function RefreshableAuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
   const { file, quotaType, disableControls } = props;
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);

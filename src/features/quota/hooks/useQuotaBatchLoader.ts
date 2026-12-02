@@ -11,7 +11,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { captureQuotaCacheGeneration, commitIfQuotaCacheCurrent } from '@/stores';
-import { getStatusFromError } from '@/utils/quota';
+import { getStatusFromError, isAntigravityEnterpriseQuota } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import type { QuotaFileEntry } from '../logic';
 import { QUOTA_ADAPTERS, getQuotaSetter, type QuotaCardState } from '../providers';
@@ -32,7 +32,8 @@ export function useQuotaBatchLoader() {
   const loadQuota = useCallback(
     async (targets: QuotaFileEntry[]) => {
       if (loadingRef.current) return;
-      if (targets.length === 0) return;
+      const refreshable = targets.filter(({ file }) => !isAntigravityEnterpriseQuota(file));
+      if (refreshable.length === 0) return;
       loadingRef.current = true;
       const requestId = ++requestIdRef.current;
       const cacheGeneration = captureQuotaCacheGeneration();
@@ -40,7 +41,7 @@ export function useQuotaBatchLoader() {
 
       try {
         const groups = new Map<QuotaProviderType, QuotaFileEntry[]>();
-        targets.forEach((entry) => {
+        refreshable.forEach((entry) => {
           const group = groups.get(entry.type) ?? [];
           group.push(entry);
           groups.set(entry.type, group);

@@ -257,6 +257,26 @@ describe('OAuth dialog secondary text', () => {
     }
   });
 
+  test('Workforce dialog asks for provider and project, then explains copy and paste', async () => {
+    const { markup: form } = await renderEn(
+      dialog('antigravity-workforce', {}, { onWorkforceStart: () => {} })
+    );
+    expect(form).toContain(en.auth_login.workforce_provider);
+    expect(form).toContain(en.auth_login.workforce_project);
+    expect(form).toContain(en.auth_login.workforce_generate_link);
+    const { markup: flow } = await renderEn(
+      dialog(
+        'antigravity-workforce',
+        { status: 'waiting', url: 'https://auth.cloud.google/authorize' },
+        { supportsCallback: true }
+      )
+    );
+    expect(flow).toContain(en.auth_login.workforce_open_hint);
+    expect(flow).toContain(en.auth_login.workforce_callback_hint);
+    expect(flow).not.toContain(en.auth_login.optional_step);
+    expect(flow).not.toContain('auth_login.antigravity-workforce_open_link');
+  });
+
   test('no longer opens with the provider sentence and puts the note behind the step title', async () => {
     const waiting = { status: 'waiting' as const, url: 'https://accounts.example/authorize' };
     const plain = await renderEn(dialog('codex', waiting));

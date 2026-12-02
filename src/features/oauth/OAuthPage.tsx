@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useRevealGroup } from '@/hooks/motion';
 import { useAuthStore, useThemeStore } from '@/stores';
+import { ANTIGRAVITY_WORKFORCE_PROVIDER } from '@/services/api';
 import iconVertex from '@/assets/icons/vertex.svg';
 import iconCodex from '@/assets/icons/codex.svg';
 import { KIMI_DISPLAY_NAME } from '@/features/providers/kimi';
@@ -123,7 +124,9 @@ export function OAuthPage() {
     setDialog({ kind: 'oauth', id: card.id });
     setDialogOpen(true);
     // 已有进行中/失败/刚成功的尝试 → 只是重新打开查看；否则立即开始登录
-    if (!flows.states[card.id]?.status) void flows.startAuth(card.id);
+    if (card.id !== ANTIGRAVITY_WORKFORCE_PROVIDER && !flows.states[card.id]?.status) {
+      void flows.startAuth(card.id);
+    }
   };
 
   const openVertex = () => {
@@ -244,6 +247,11 @@ export function OAuthPage() {
           supportsCallback={supportsManualCallback(dialogCard)}
           signInNote={signInNoteOf(dialogCard)}
           sponsor={sponsorOf(dialogCard)}
+          onWorkforceStart={
+            dialogCard.id === ANTIGRAVITY_WORKFORCE_PROVIDER
+              ? (input) => void flows.startAuth(dialogCard.id, input)
+              : undefined
+          }
           onStart={() => void flows.startAuth(dialogCard.id)}
           onCancel={() => void flows.cancelAuth(dialogCard.id)}
           onCallbackChange={(value) => flows.setCallbackInput(dialogCard.id, value)}

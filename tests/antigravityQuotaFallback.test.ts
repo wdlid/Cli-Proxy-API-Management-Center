@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { TFunction } from 'i18next';
 import { ANTIGRAVITY_CONFIG } from '@/features/quota/providers/antigravity/data';
-import { antigravitySubscriptionApi, apiCallApi, type ApiCallResult } from '@/services/api';
+import {
+  antigravitySubscriptionApi,
+  apiCallApi,
+  normalizeAuthFilesResponse,
+  type ApiCallResult,
+} from '@/services/api';
 import { getAntigravityValidationError } from '@/services/api/antigravityValidation';
 import { ANTIGRAVITY_QUOTA_URLS, getStatusFromError } from '@/utils/quota';
 
@@ -45,6 +50,24 @@ afterEach(() => {
 });
 
 describe('Antigravity partial quota fallback', () => {
+  test('Enterprise mode stays listed without starting consumer quota or subscription calls', async () => {
+    const urls = mockResponses([]);
+    let subscriptionCalls = 0;
+    antigravitySubscriptionApi.get = async () => {
+      subscriptionCalls++;
+      return null;
+    };
+    const [enterprise] = normalizeAuthFilesResponse({
+      files: [{ ...file, type: 'antigravity', antigravity_quota_mode: 'enterprise' }],
+    }).files;
+    expect(ANTIGRAVITY_CONFIG.filterFn(enterprise)).toBe(true);
+    await expect(ANTIGRAVITY_CONFIG.fetchQuota(enterprise, t)).rejects.toThrow(
+      'antigravity_quota.enterprise_unavailable'
+    );
+    expect(urls).toEqual([]);
+    expect(subscriptionCalls).toBe(0);
+  });
+
   test('reaches production after partial daily responses and keeps the first bucket value', async () => {
     const urls = mockResponses([
       response([claude]),

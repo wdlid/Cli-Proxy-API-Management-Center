@@ -443,6 +443,8 @@
     "plan_ultra_lite": "Ultra Lite"
   },
   "antigravity_quota": {
+    "enterprise_unavailable": "Kurumsal kota CPA’da gösterilmez.",
+    "enterprise_usage_link": "Gemini Enterprise kullanımını ve harcamalarını görüntüle",
     "verify_account": "Devam etmek için hesabınızı doğrulayın.",
     "title": "Antigravity Kotası",
     "empty_title": "Antigravity Kimlik Dosyası Yok",
@@ -846,6 +848,13 @@
     "search_empty": "Aramayla Eşleşen Eşleme Yok"
   },
   "auth_login": {
+    "workforce_title": "Antigravity Workforce (WIF)",
+    "workforce_provider": "Workforce kimlik sağlayıcısı kimliği",
+    "workforce_project": "Google Cloud proje kimliği",
+    "workforce_generate_link": "Giriş bağlantısı oluştur",
+    "workforce_open_hint": "Bağlantıyı kopyalayın ve kendi bilgisayarınızdaki tarayıcıda açın.",
+    "workforce_callback_hint": "Girişten sonra localhost bağlantı hatası gösterebilir. Adres çubuğundaki tam URL'yi kopyalayıp buraya yapıştırın.",
+    "workforce_proxy_unavailable": "Workforce oturumu açmadan önce giriş proxy alanını temizleyin. CPA sunucusunun ağı kullanılır.",
     "devin_oauth_cancel": "Devin Girişini İptal Et",
     "devin_oauth_cancelled": "Devin Girişi İptal Edildi.",
     "devin_oauth_cancel_error": "Devin Girişi İptal Edilemedi:",

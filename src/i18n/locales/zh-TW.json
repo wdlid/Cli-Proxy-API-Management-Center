@@ -441,6 +441,8 @@
     "plan_ultra_lite": "Ultra Lite"
   },
   "antigravity_quota": {
+    "enterprise_unavailable": "CPA 不顯示企業版配額。",
+    "enterprise_usage_link": "查看 Gemini Enterprise 用量和支出",
     "verify_account": "請驗證帳戶以繼續。",
     "title": "Antigravity 配額",
     "empty_title": "暫無 Antigravity 驗證",
@@ -839,6 +841,13 @@
     "search_empty": "沒有符合的對應"
   },
   "auth_login": {
+    "workforce_title": "Antigravity 員工身分聯合 (WIF)",
+    "workforce_provider": "員工身分提供者 ID",
+    "workforce_project": "Google Cloud 專案 ID",
+    "workforce_generate_link": "產生登入連結",
+    "workforce_open_hint": "複製連結，並在自己的電腦上用瀏覽器開啟。",
+    "workforce_callback_hint": "登入後，localhost 可能顯示連線錯誤。請從網址列複製完整 URL 並貼到這裡。",
+    "workforce_proxy_unavailable": "請先清空登入代理欄位。員工身分聯合登入使用 CPA 伺服器的網路。",
     "devin_oauth_cancel": "取消 Devin 登入",
     "devin_oauth_cancelled": "已取消 Devin 登入。",
     "devin_oauth_cancel_error": "取消 Devin 登入失敗：",

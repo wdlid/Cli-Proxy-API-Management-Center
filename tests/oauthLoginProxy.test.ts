@@ -72,6 +72,32 @@ const ok = (config: InternalAxiosRequestConfig): AxiosResponse => ({
   headers: {},
 });
 
+test('Workforce starts and submits its localhost callback through authenticated v8 JSON routes', async () => {
+  const { sent, get } = captureTransport(ok);
+  const input = 'locations/global/workforcePools/sample-pool/providers/sample-provider';
+  const redirect = 'http://localhost:8085/?state=st&code=example';
+  const { state } = await oauthApi.startWorkforceAuth({
+    workforceProvider: ` ${input} `,
+    projectId: ' sample-project ',
+  });
+  await oauthApi.submitWorkforceCallback(state!, redirect);
+  expect(get).not.toHaveBeenCalled();
+  expect(sent).toEqual([
+    {
+      uri: '/oauth/antigravity-workforce/start',
+      method: 'POST',
+      params: undefined,
+      body: { workforce_provider: input, project_id: 'sample-project' },
+    },
+    {
+      uri: '/oauth/antigravity-workforce/callback',
+      method: 'POST',
+      params: undefined,
+      body: { state: 'st', redirect_url: redirect },
+    },
+  ]);
+});
+
 describe('oauthApi.startAuth login proxy contract', () => {
   test('a proxy moves the whole request into a POST body with a trimmed proxy_url', async () => {
     const signal = new AbortController().signal;

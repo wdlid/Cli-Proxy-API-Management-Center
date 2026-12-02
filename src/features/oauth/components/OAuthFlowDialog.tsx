@@ -1,8 +1,10 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { InfoTip } from '@/components/ui/Tooltip';
 import { IconExternalLink, IconLoader2 } from '@/components/ui/icons';
+import { ANTIGRAVITY_WORKFORCE_PROVIDER, type WorkforceLoginInput } from '@/services/api';
 import type { ProviderFlowState } from '../hooks/useOAuthFlows';
 import { resolveFlowView, splitAuthUrl, type FlowView } from '../flowView';
 import { maskProxyUrl } from '../loginProxy';
@@ -43,6 +45,7 @@ export interface OAuthFlowDialogProps {
   /** 赞助商：品牌蓝主按钮 + 顶部的注册链接行。 */
   sponsor?: { url: string; label: string };
   onStart: () => void;
+  onWorkforceStart?: (input: WorkforceLoginInput) => void;
   onCancel: () => void;
   onCallbackChange: (value: string) => void;
   onCallbackSubmit: () => void;
@@ -98,11 +101,15 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
             {text('oauth_status_error')} {state.error || ''}
           </div>
         )}
-        <div>
-          <button type="button" className={styles.primary} onClick={onStart}>
-            {view === 'failed' ? t('auth_login.restart_login') : text('oauth_button')}
-          </button>
-        </div>
+        {props.onWorkforceStart ? (
+          <WorkforceLoginForm onSubmit={props.onWorkforceStart} />
+        ) : (
+          <div>
+            <button type="button" className={styles.primary} onClick={onStart}>
+              {view === 'failed' ? t('auth_login.restart_login') : text('oauth_button')}
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -123,7 +130,8 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
       )}
       {state.cancelError && (
         <div className={styles.alert} role="alert">
-          {t('auth_login.devin_oauth_cancel_error')} {state.cancelError}
+          {isDevin && `${t('auth_login.devin_oauth_cancel_error')} `}
+          {state.cancelError}
         </div>
       )}
       <ol className={styles.steps}>
@@ -145,6 +153,43 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
         {props.supportsCallback && <CallbackStep {...props} />}
       </ol>
     </div>
+  );
+}
+
+function WorkforceLoginForm({ onSubmit }: { onSubmit: (input: WorkforceLoginInput) => void }) {
+  const { t } = useTranslation();
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        onSubmit({
+          workforceProvider: String(data.get('workforceProvider') ?? ''),
+          projectId: String(data.get('projectId') ?? ''),
+        });
+      }}
+    >
+      <Input
+        name="workforceProvider"
+        label={t('auth_login.workforce_provider')}
+        placeholder="locations/global/workforcePools/POOL_ID/providers/PROVIDER_ID"
+        required
+        maxLength={256}
+        autoComplete="off"
+        spellCheck={false}
+      />
+      <Input
+        name="projectId"
+        label={t('auth_login.workforce_project')}
+        required
+        maxLength={63}
+        autoComplete="off"
+        spellCheck={false}
+      />
+      <button type="submit" className={styles.primary}>
+        {t('auth_login.workforce_generate_link')}
+      </button>
+    </form>
   );
 }
 
@@ -191,8 +236,9 @@ function Step({
   );
 }
 
-function OpenStep({ state, text, signInNote }: OAuthFlowDialogProps) {
+function OpenStep({ state, text, signInNote, providerId }: OAuthFlowDialogProps) {
   const { t } = useTranslation();
+  const workforce = providerId === ANTIGRAVITY_WORKFORCE_PROVIDER;
   const url = state.url;
   const parts = url ? splitAuthUrl(url) : null;
 
@@ -207,19 +253,23 @@ function OpenStep({ state, text, signInNote }: OAuthFlowDialogProps) {
         ) : (
           <span className={styles.urlSkeleton} aria-label={t('auth_login.generating_link')} />
         )}
-        {url && <CopyButton value={url} label={text('copy_link')} />}
+        {url && <CopyButton value={url} label={text('copy_link')} showLabel={workforce} />}
       </div>
-      <div>
-        <button
-          type="button"
-          className={styles.primary}
-          disabled={!url}
-          onClick={() => url && window.open(url, '_blank', 'noopener,noreferrer')}
-        >
-          {text('open_link')}
-          <IconExternalLink size={14} aria-hidden="true" />
-        </button>
-      </div>
+      {workforce ? (
+        <p className={styles.stepHint}>{t('auth_login.workforce_open_hint')}</p>
+      ) : (
+        <div>
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={!url}
+            onClick={() => url && window.open(url, '_blank', 'noopener,noreferrer')}
+          >
+            {text('open_link')}
+            <IconExternalLink size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </Step>
   );
 }
@@ -236,12 +286,18 @@ function CallbackStep({
   const feedbackId = useId();
   const isXai = providerId === 'xai';
   const isDevin = providerId === 'devin';
-  const disabled = !state.url || (isDevin && (state.cancelling || state.status !== 'waiting'));
+  const workforce = providerId === ANTIGRAVITY_WORKFORCE_PROVIDER;
+  const disabled =
+    !state.url ||
+    ((isDevin || workforce) && (state.cancelling || state.status !== 'waiting')) ||
+    (workforce && state.callbackStatus === 'success');
   const hintKey = isXai
     ? 'auth_login.xai_callback_hint'
-    : isDevin
-      ? 'auth_login.devin_callback_hint'
-      : 'auth_login.oauth_callback_hint';
+    : workforce
+      ? 'auth_login.workforce_callback_hint'
+      : isDevin
+        ? 'auth_login.devin_callback_hint'
+        : 'auth_login.oauth_callback_hint';
   const placeholderKey = isXai
     ? 'auth_login.xai_callback_placeholder'
     : isDevin
@@ -263,7 +319,11 @@ function CallbackStep({
     <Step
       title={t(isXai ? 'auth_login.xai_callback_label' : 'auth_login.oauth_callback_label')}
       titleFor={inputId}
-      aside={<span className={styles.optional}>{t('auth_login.optional_step')}</span>}
+      aside={
+        workforce ? undefined : (
+          <span className={styles.optional}>{t('auth_login.optional_step')}</span>
+        )
+      }
     >
       <p className={styles.stepHint} id={hintId}>
         {t(hintKey)}
@@ -314,10 +374,11 @@ function CallbackStep({
 function FlowStatusBar({ providerId, state, text, onStart, onCancel }: OAuthFlowDialogProps) {
   const { t } = useTranslation();
   const isDevin = providerId === 'devin';
+  const workforce = providerId === ANTIGRAVITY_WORKFORCE_PROVIDER;
   const failed = state.status === 'error';
   const generating = !failed && !state.url;
   // Devin 会话在服务端可能仍挂着：必须先取消才能重开
-  const canCancel = isDevin && Boolean(state.state);
+  const canCancel = (isDevin || workforce) && Boolean(state.state);
 
   return (
     <div className={styles.statusBar} data-tone={failed ? 'error' : 'waiting'}>
@@ -340,12 +401,15 @@ function FlowStatusBar({ providerId, state, text, onStart, onCancel }: OAuthFlow
           type="button"
           className={styles.ghost}
           onClick={onCancel}
-          disabled={state.cancelling}
+          disabled={
+            state.cancelling ||
+            (workforce && (state.callbackSubmitting || state.callbackStatus === 'success'))
+          }
         >
           {state.cancelling && (
             <IconLoader2 size={13} className={styles.spinning} aria-hidden="true" />
           )}
-          {t('auth_login.devin_oauth_cancel')}
+          {t(workforce ? 'common.cancel' : 'auth_login.devin_oauth_cancel')}
         </button>
       ) : failed ? (
         <button type="button" className={styles.ghost} onClick={onStart}>

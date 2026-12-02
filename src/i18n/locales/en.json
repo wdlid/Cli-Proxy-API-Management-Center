@@ -443,6 +443,8 @@
     "plan_ultra_lite": "Ultra Lite"
   },
   "antigravity_quota": {
+    "enterprise_unavailable": "Enterprise quota isn’t shown in CPA.",
+    "enterprise_usage_link": "View Gemini Enterprise usage and spend",
     "verify_account": "Verify your account to continue.",
     "title": "Antigravity Quota",
     "empty_title": "No Antigravity Auth Files",
@@ -846,6 +848,13 @@
     "search_empty": "No mappings match your search"
   },
   "auth_login": {
+    "workforce_title": "Antigravity Workforce (WIF)",
+    "workforce_provider": "Workforce identity provider ID",
+    "workforce_project": "Google Cloud project ID",
+    "workforce_generate_link": "Generate sign-in link",
+    "workforce_open_hint": "Copy the link and open it in a browser on your own computer.",
+    "workforce_callback_hint": "After sign-in, localhost may show a connection error. Copy the full URL from the address bar and paste it here.",
+    "workforce_proxy_unavailable": "Clear the Login Proxy field before starting Workforce sign-in. It uses the CPA server’s network.",
     "devin_oauth_cancel": "Cancel Devin Login",
     "devin_oauth_cancelled": "Devin login cancelled.",
     "devin_oauth_cancel_error": "Failed to cancel Devin login:",
