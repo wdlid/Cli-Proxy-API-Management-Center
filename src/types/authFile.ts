@@ -65,6 +65,10 @@ export interface AuthFileItem {
   quotaPluginId?: string;
   /** Enterprise Antigravity uses Gemini Enterprise quota instead of Cloud Code quota. */
   antigravityQuotaMode?: 'enterprise';
+  /** Authentication method reported for specialized credentials (e.g. "workforce"). */
+  authMethod?: string;
+  /** Saved Workforce identity pool provider resource for Antigravity Workforce re-sign-in. */
+  workforceProvider?: string;
   runtimeOnly?: boolean | string;
   disabled?: boolean;
   unavailable?: boolean;

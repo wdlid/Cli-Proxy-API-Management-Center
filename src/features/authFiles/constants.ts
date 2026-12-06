@@ -110,6 +110,24 @@ export const clampCardPageSize = (value: number) =>
 
 export const normalizeProviderKey = normalizeOAuthProviderKey;
 
+export const isAntigravityWorkforceAuthFile = (file: AuthFileItem): boolean => {
+  if (isRuntimeOnlyAuthFile(file)) return false;
+  if (normalizeProviderKey(String(file.type ?? file.provider ?? '')) !== 'antigravity') {
+    return false;
+  }
+  const authMethod = String(file.authMethod ?? file['auth_method'] ?? '')
+    .trim()
+    .toLowerCase();
+  if (authMethod === 'workforce') return true;
+  if (typeof file.workforceProvider === 'string' && file.workforceProvider.trim()) return true;
+  if (typeof file['workforce_provider'] === 'string' && file['workforce_provider'].trim()) {
+    return true;
+  }
+  // Fallback for older servers that don't yet emit auth_method/workforce_provider in /credentials.
+  const name = String(file.name ?? '').trim().toLowerCase();
+  return name.startsWith('antigravity-workforce-') && file.antigravityQuotaMode === 'enterprise';
+};
+
 export const supportsAuthFileManualRefresh = (provider: unknown): boolean =>
   AUTH_FILE_MANUAL_REFRESH_PROVIDERS.has(normalizeProviderKey(String(provider ?? '')));
 

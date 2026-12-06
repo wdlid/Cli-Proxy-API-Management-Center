@@ -38,6 +38,8 @@ export type LoadFilesOptions = {
 export type UseAuthFilesDataOptions = {
   /** 文件集发生变更（上传/删除/手动刷新）后触发，供缓存失效等联动。 */
   onFilesMutated?: (names?: string[]) => void;
+  /** Workforce STS session expired during manual refresh; open browser re-sign-in. */
+  onWorkforceSessionExpired?: (item: AuthFileItem) => void;
 };
 
 export type UseAuthFilesDataResult = {
@@ -80,6 +82,7 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   const { t } = useTranslation();
   const { showNotification, showConfirmation } = useNotificationStore();
   const onFilesMutated = options?.onFilesMutated;
+  const onWorkforceSessionExpired = options?.onWorkforceSessionExpired;
 
   const [files, setFiles] = useState<AuthFileItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,9 +113,11 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
     setRefreshing(false);
   }, []);
   const onFilesMutatedRef = useRef(onFilesMutated);
+  const onWorkforceSessionExpiredRef = useRef(onWorkforceSessionExpired);
   useEffect(() => {
     onFilesMutatedRef.current = onFilesMutated;
-  }, [onFilesMutated]);
+    onWorkforceSessionExpiredRef.current = onWorkforceSessionExpired;
+  }, [onFilesMutated, onWorkforceSessionExpired]);
   const selectionCount = selectedFiles.size;
   const toggleSelect = useCallback((name: string) => {
     setSelectedFiles((prev) => {
@@ -385,6 +390,7 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
       notifyAuthFilesChanged,
       onFilesMutated: (names) => onFilesMutatedRef.current?.(names),
       reloadFiles: () => loadFiles({ background: true }),
+      onWorkforceSessionExpired: (item) => onWorkforceSessionExpiredRef.current?.(item),
       t,
     }),
     [invalidateInFlightLoads, loadFiles, showConfirmation, showNotification, t]

@@ -311,6 +311,9 @@ const normalizeAuthFileEntry = (
     readTextField(entry, 'quota_provider') || readTextField(entry, 'quotaProvider');
   const quotaPluginId =
     readTextField(entry, 'quota_plugin_id') || readTextField(entry, 'quotaPluginId');
+  const authMethod = readTextField(entry, 'auth_method') || readTextField(entry, 'authMethod');
+  const workforceProvider =
+    readTextField(entry, 'workforce_provider') || readTextField(entry, 'workforceProvider');
 
   return {
     ...entry,
@@ -326,6 +329,8 @@ const normalizeAuthFileEntry = (
     quotaPluginId: quotaPluginId || undefined,
     antigravityQuotaMode:
       entry['antigravity_quota_mode'] === 'enterprise' ? 'enterprise' : undefined,
+    ...(authMethod ? { authMethod } : {}),
+    ...(workforceProvider ? { workforceProvider } : {}),
     recentRequests: normalizeRecentRequestBuckets(entry.recent_requests ?? entry.recentRequests),
     successCount: normalizeUsageTotal(entry.success),
     failureCount: normalizeUsageTotal(entry.failed),

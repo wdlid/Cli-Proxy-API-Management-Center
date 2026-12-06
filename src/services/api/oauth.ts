@@ -58,8 +58,11 @@ export interface OAuthStartOptions {
 }
 
 export interface WorkforceLoginInput {
-  workforceProvider: string;
-  projectId: string;
+  workforceProvider?: string;
+  projectId?: string;
+  /** Existing Workforce credential filename to renew in place. */
+  name?: string;
+  authIndex?: string;
 }
 
 export interface SiwcBindResponse {
@@ -70,11 +73,24 @@ export interface SiwcBindResponse {
   expires_in: number;
 }
 
+const buildWorkforceStartBody = (input: WorkforceLoginInput): Record<string, string> => {
+  const body: Record<string, string> = {};
+  const name = input.name?.trim();
+  const authIndex = input.authIndex?.trim();
+  const workforceProvider = input.workforceProvider?.trim();
+  const projectId = input.projectId?.trim();
+  if (name) body.name = name;
+  if (name && authIndex) body.auth_index = authIndex;
+  if (workforceProvider) body.workforce_provider = workforceProvider;
+  if (projectId) body.project_id = projectId;
+  return body;
+};
+
 export const oauthApi = {
   startWorkforceAuth: (input: WorkforceLoginInput, signal?: AbortSignal) =>
     apiClient.post<OAuthStartResponse>(
       '/oauth/antigravity-workforce/start',
-      { workforce_provider: input.workforceProvider.trim(), project_id: input.projectId.trim() },
+      buildWorkforceStartBody(input),
       signal ? { signal } : undefined
     ),
 
@@ -137,5 +153,31 @@ export function captureSiwcBindingApi() {
   return {
     start: (name: string) => client.post<SiwcBindResponse>('/oauth/siwc/bind', { name }),
     cancel: (state: string) => client.delete('/oauth/session', { params: { state } }),
+  };
+}
+
+/** Pin the owning connection for Workforce re-sign-in so cancel/poll never cross connections. */
+export function captureWorkforceAuthApi() {
+  const client = apiClient.captureConnection();
+  return {
+    start: (input: WorkforceLoginInput, signal?: AbortSignal) =>
+      client.post<OAuthStartResponse>(
+        '/oauth/antigravity-workforce/start',
+        buildWorkforceStartBody(input),
+        signal ? { signal } : undefined
+      ),
+    submitCallback: (state: string, redirectUrl: string, signal?: AbortSignal) =>
+      client.post<OAuthCallbackResponse>(
+        '/oauth/antigravity-workforce/callback',
+        { state, redirect_url: redirectUrl },
+        signal ? { signal } : undefined
+      ),
+    getStatus: (state: string, signal?: AbortSignal) =>
+      client.get<{ status: 'ok' | 'wait' | 'error'; error?: string }>('/oauth/status', {
+        params: { state },
+        ...(signal ? { signal } : {}),
+      }),
+    cancel: (state: string) =>
+      client.delete<OAuthCancelResponse>('/oauth/session', { params: { state } }),
   };
 }

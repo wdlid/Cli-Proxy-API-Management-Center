@@ -98,6 +98,38 @@ test('Workforce starts and submits its localhost callback through authenticated 
   ]);
 });
 
+test('Workforce re-sign-in sends existing credential identity without requiring provider or project', async () => {
+  const { sent } = captureTransport(ok);
+  await oauthApi.startWorkforceAuth({
+    name: ' antigravity-workforce-proj-us-deadbeef.json ',
+    authIndex: ' idx-1 ',
+  });
+  await oauthApi.startWorkforceAuth({
+    name: 'legacy-wif.json',
+    workforceProvider: ' locations/global/workforcePools/p/providers/idp ',
+  });
+  expect(sent).toEqual([
+    {
+      uri: '/oauth/antigravity-workforce/start',
+      method: 'POST',
+      params: undefined,
+      body: {
+        name: 'antigravity-workforce-proj-us-deadbeef.json',
+        auth_index: 'idx-1',
+      },
+    },
+    {
+      uri: '/oauth/antigravity-workforce/start',
+      method: 'POST',
+      params: undefined,
+      body: {
+        name: 'legacy-wif.json',
+        workforce_provider: 'locations/global/workforcePools/p/providers/idp',
+      },
+    },
+  ]);
+});
+
 describe('oauthApi.startAuth login proxy contract', () => {
   test('a proxy moves the whole request into a POST body with a trimmed proxy_url', async () => {
     const signal = new AbortController().signal;

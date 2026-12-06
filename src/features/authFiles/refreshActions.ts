@@ -2,7 +2,11 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { TFunction } from 'i18next';
 import type { AuthFileRefreshResult } from '@/services/api/authFiles';
 import type { AuthFileItem, NotificationType } from '@/types';
-import { isRuntimeOnlyAuthFile, supportsAuthFileManualRefresh } from './constants';
+import {
+  isAntigravityWorkforceAuthFile,
+  isRuntimeOnlyAuthFile,
+  supportsAuthFileManualRefresh,
+} from './constants';
 import { getAuthFileRefreshKey } from './manualRefresh';
 
 /** Single and all-credential refreshes exclude each other. */
@@ -31,6 +35,8 @@ export type AuthFileRefreshDeps = {
   /** Credential data changed; derived caches (quota, models, …) must follow. */
   onFilesMutated: (names?: string[]) => void;
   reloadFiles: () => Promise<void>;
+  /** Optional callback to open Workforce re-sign-in when an STS session has expired. */
+  onWorkforceSessionExpired?: (item: AuthFileItem) => void;
   t: TFunction;
 };
 
@@ -41,6 +47,14 @@ export const createAuthFileRefreshPending = (): AuthFileRefreshPending => ({
 
 const errorMessageOf = (err: unknown, t: TFunction) =>
   err instanceof Error ? err.message : t('notification.update_failed');
+
+const isWorkforceSessionExpiredError = (message: string): boolean => {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('workforce session expired') ||
+    lower.includes('missing workforce oauth credentials')
+  );
+};
 
 /** Asks the backend to refresh one credential identity, then reloads the list. */
 export async function refreshAuthFile(
@@ -76,10 +90,18 @@ export async function refreshAuthFile(
     await deps.reloadFiles();
   } catch (err: unknown) {
     if (!isCurrent()) return;
+    const message = errorMessageOf(err, deps.t);
     deps.showNotification(
-      deps.t('auth_files.manual_refresh_failed', { name, message: errorMessageOf(err, deps.t) }),
+      deps.t('auth_files.manual_refresh_failed', { name, message }),
       'error'
     );
+    if (
+      deps.onWorkforceSessionExpired &&
+      isAntigravityWorkforceAuthFile(item) &&
+      isWorkforceSessionExpiredError(message)
+    ) {
+      deps.onWorkforceSessionExpired(item);
+    }
   } finally {
     pending.keys.delete(key);
     deps.setManualRefreshing((prev) => {

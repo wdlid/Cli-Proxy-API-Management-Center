@@ -8,6 +8,7 @@ import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import {
   IconDownload,
   IconInfo,
+  IconKey,
   IconModelCluster,
   IconRefreshCw,
   IconSettings,
@@ -23,6 +24,7 @@ import {
   hasAuthFileStatusWarning,
   getTypeColor,
   getTypeLabel,
+  isAntigravityWorkforceAuthFile,
   isRuntimeOnlyAuthFile,
   normalizeProviderKey,
   supportsAuthFileManualRefresh,
@@ -55,6 +57,7 @@ export type AuthFileCardProps = {
   onShowModels: (file: AuthFileItem) => void;
   onDownload: (name: string) => void;
   onManualRefresh: (file: AuthFileItem) => void;
+  onWorkforceReauth?: (file: AuthFileItem) => void;
   onCooldownReset: (file: AuthFileItem) => void;
   onOpenPrefixProxyEditor: (file: AuthFileItem) => void;
   onDelete: (name: string) => void;
@@ -80,6 +83,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
     onShowModels,
     onDownload,
     onManualRefresh,
+    onWorkforceReauth,
     onCooldownReset,
     onOpenPrefixProxyEditor,
     onDelete,
@@ -92,6 +96,8 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const isAistudio = providerKey === 'aistudio';
   const showModelsButton = !isRuntimeOnly || isAistudio;
   const showManualRefreshButton = !isRuntimeOnly && supportsAuthFileManualRefresh(providerKey);
+  const showWorkforceReauthButton =
+    Boolean(onWorkforceReauth) && isAntigravityWorkforceAuthFile(file);
   const isManualRefreshing = manualRefreshing[getAuthFileRefreshKey(file)] === true;
   const typeLabel = getTypeLabel(t, providerKey);
   const typeColor = getTypeColor(providerKey, resolvedTheme);
@@ -282,6 +288,23 @@ export function AuthFileCard(props: AuthFileCardProps) {
           )}
           {!isRuntimeOnly && (
             <div className={styles.utilityActions}>
+              {showWorkforceReauthButton && onWorkforceReauth && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onWorkforceReauth(file)}
+                  className={styles.iconButton}
+                  title={t('auth_files.workforce_reauth_button')}
+                  aria-label={t('auth_files.workforce_reauth_button')}
+                  disabled={
+                    disableControls ||
+                    statusUpdating[getAuthFileRefreshKey(file)] === true ||
+                    isManualRefreshing
+                  }
+                >
+                  <IconKey size={15} />
+                </Button>
+              )}
               {showManualRefreshButton && (
                 <Button
                   variant="secondary"

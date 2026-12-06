@@ -22,8 +22,10 @@ import {
   type QuotaProviderType,
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
+import type { AuthFileItem } from '@/types';
 import { AuthFileCard } from '@/features/authFiles/components/AuthFileCard';
 import { AuthFileDetailsSheet } from '@/features/authFiles/components/AuthFileDetailsSheet';
+import { WorkforceReauthDialog } from '@/features/authFiles/components/WorkforceReauthDialog';
 import { getAuthFileRefreshKey } from '@/features/authFiles/manualRefresh';
 import { AuthFileRefreshResults } from '@/features/authFiles/components/AuthFileRefreshResults';
 import { AuthFileModelsModal } from '@/features/authFiles/components/AuthFileModelsModal';
@@ -102,6 +104,19 @@ export function AuthFilesPage() {
   const [pageSizeInput, setPageSizeInput] = useState('9');
   const [sortMode, setSortMode] = useState<AuthFilesSortMode>('default');
   const [uiStateHydrated, setUiStateHydrated] = useState(false);
+  const [workforceReauthTarget, setWorkforceReauthTarget] = useState<AuthFileItem | null>(null);
+  const [workforceReauthOpen, setWorkforceReauthOpen] = useState(false);
+  const [workforceReauthKey, setWorkforceReauthKey] = useState(0);
+
+  const openWorkforceReauth = useCallback((file: AuthFileItem) => {
+    setWorkforceReauthTarget(file);
+    setWorkforceReauthKey((key) => key + 1);
+    setWorkforceReauthOpen(true);
+  }, []);
+
+  const closeWorkforceReauth = useCallback(() => {
+    setWorkforceReauthOpen(false);
+  }, []);
 
   const {
     modelsModalOpen,
@@ -161,7 +176,18 @@ export function AuthFilesPage() {
     batchDownload,
     batchSetStatus,
     batchDelete,
-  } = useAuthFilesData({ onFilesMutated: invalidateDerivedCaches });
+  } = useAuthFilesData({
+    onFilesMutated: invalidateDerivedCaches,
+    onWorkforceSessionExpired: openWorkforceReauth,
+  });
+
+  const handleWorkforceReauthSuccess = useCallback(
+    (file: AuthFileItem) => {
+      invalidateDerivedCaches([file.name]);
+      void loadFiles({ background: true });
+    },
+    [invalidateDerivedCaches, loadFiles]
+  );
 
   const statusBarCache = useAuthFilesStatusBarCache(files);
 
@@ -571,6 +597,7 @@ export function AuthFilesPage() {
       onShowModels={showModels}
       onDownload={handleDownload}
       onManualRefresh={handleManualRefresh}
+      onWorkforceReauth={openWorkforceReauth}
       onCooldownReset={handleCooldownReset}
       onOpenPrefixProxyEditor={openPrefixProxyEditor}
       onDelete={handleDelete}
@@ -767,6 +794,16 @@ export function AuthFilesPage() {
         onSave={handlePrefixProxySave}
         onChange={handlePrefixProxyChange}
       />
+
+      {workforceReauthKey > 0 && workforceReauthTarget && (
+        <WorkforceReauthDialog
+          key={workforceReauthKey}
+          open={workforceReauthOpen}
+          file={workforceReauthTarget}
+          onClose={closeWorkforceReauth}
+          onSuccess={handleWorkforceReauthSuccess}
+        />
+      )}
 
       <BatchActionBar
         selectionCount={selectionCount}
